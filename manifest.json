@@ -1,0 +1,41 @@
+{
+    "manifest_version": 3,
+    "name": "LinkedIn Noise Filter",
+    "description": "Hide ghost jobs, scam postings, and blocked companies on LinkedIn.",
+    "version": "1.0.0",
+    "permissions": [
+        "storage",
+        "contextMenus"
+    ],
+    "host_permissions": [
+        "*://*.linkedin.com/*"
+    ],
+    "background": {
+        "service_worker": "background.js"
+    },
+    "content_scripts": [
+        {
+            "matches": [
+                "*://*.linkedin.com/*"
+            ],
+            "js": [
+                "content.js"
+            ],
+            "run_at": "document_idle"
+        }
+    ],
+    "action": {
+        "default_popup": "popup.html",
+        "default_title": "LinkedIn Noise Filter",
+        "default_icon": {
+            "16": "icons/icon16.png",
+            "48": "icons/icon48.png",
+            "128": "icons/icon128.png"
+        }
+    },
+    "icons": {
+        "16": "icons/icon16.png",
+        "48": "icons/icon48.png",
+        "128": "icons/icon128.png"
+    }
+}
