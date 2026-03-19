@@ -635,11 +635,18 @@ chrome.runtime.onMessage.addListener((message) => {
 // ---------------------------------------------------------------------------
 
 (async function init() {
+  // Guard against double-execution (e.g. programmatic re-injection into an
+  // already-open tab at extension install time).
+  if (window.__noiseFilterInit) return;
+  window.__noiseFilterInit = true;
+
   await loadBlockedData();
   scanAll();
 
   // Watch the entire document for new job cards (infinite scroll, SPA nav).
-  observer.observe(document.body, { childList: true, subtree: true });
+  // Fall back to documentElement in the unlikely event body is not yet present.
+  const observerRoot = document.body || document.documentElement;
+  observer.observe(observerRoot, { childList: true, subtree: true });
 
   // Also re-scan when storage changes (e.g. popup adds a keyword while jobs page is open).
   chrome.storage.onChanged.addListener(async (changes, area) => {

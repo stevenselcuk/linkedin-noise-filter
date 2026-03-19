@@ -27,6 +27,18 @@ chrome.runtime.onInstalled.addListener(() => {
       documentUrlPatterns: ["*://*.linkedin.com/*"],
     });
   });
+
+  // Inject the content script into any LinkedIn tabs that are already open.
+  // Without this, open tabs require a manual refresh before the extension works.
+  chrome.tabs.query({ url: "*://*.linkedin.com/*" }, (tabs) => {
+    for (const tab of tabs) {
+      chrome.scripting
+        .executeScript({ target: { tabId: tab.id }, files: ["content.js"] })
+        .catch(() => {
+          // Tab may be discarded, navigating, or otherwise unavailable — ignore.
+        });
+    }
+  });
 });
 
 // ---------------------------------------------------------------------------
