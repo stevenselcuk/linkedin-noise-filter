@@ -590,25 +590,35 @@ function scanAll() {
 // MutationObserver — handles infinite scroll / React re-renders
 // ---------------------------------------------------------------------------
 
-let rafPending = false;
+let scanPending = false;
 
 /**
- * Debounce scan via requestAnimationFrame so rapid DOM mutations
- * don't cause multiple synchronous scans per animation frame.
+ * Debounce scan via setTimeout so skeleton loaders have time to populate
+ * with real content before we inspect the DOM.
  */
 function scheduleScan() {
-  if (rafPending) return;
-  rafPending = true;
-  requestAnimationFrame(() => {
-    rafPending = false;
+  if (scanPending) return;
+  scanPending = true;
+  setTimeout(() => {
+    scanPending = false;
     scanAll();
-  });
+  }, 300);
 }
 
-const observer = new MutationObserver((mutations) => {
-  // Only bother if at least one mutation added nodes.
-  const hasNewNodes = mutations.some((m) => m.addedNodes.length > 0);
-  if (hasNewNodes) scheduleScan();
+let lastHref = location.href;
+
+const observer = new MutationObserver(() => {
+  // Detect SPA navigations (URL change without a full page reload).
+  const currentHref = location.href;
+  if (currentHref !== lastHref) {
+    lastHref = currentHref;
+    // Reset processed stamps so cards on the new view are re-evaluated.
+    document
+      .querySelectorAll(`[${PROCESSED_ATTR}]`)
+      .forEach((el) => el.removeAttribute(PROCESSED_ATTR));
+  }
+  // Schedule on any mutation — covers attribute/text changes from skeleton loaders.
+  scheduleScan();
 });
 
 // Also watch for the org-top-card to appear on company profile pages.
@@ -646,7 +656,13 @@ chrome.runtime.onMessage.addListener((message) => {
   // Watch the entire document for new job cards (infinite scroll, SPA nav).
   // Fall back to documentElement in the unlikely event body is not yet present.
   const observerRoot = document.body || document.documentElement;
-  observer.observe(observerRoot, { childList: true, subtree: true });
+  observer.observe(observerRoot, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["href", "class"],
+    characterData: true,
+  });
 
   // Also re-scan when storage changes (e.g. popup adds a keyword while jobs page is open).
   chrome.storage.onChanged.addListener(async (changes, area) => {
